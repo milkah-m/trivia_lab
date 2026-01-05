@@ -79,37 +79,136 @@ switch (action){ // a fancy if-else statement that checks if various conditions 
       console.log("Goodbye!");
       process.exit(0);
   }
+
 }
+
+// for (const [i, q] of questions.entries()) { // create a for loop that incorportaes the questions.entries method which takes two params:
+   //index and element
+//   const isLast = i === questions.length - 1; //define the isLast variable to be the last element in the array
+//   ...
+// }
+
+
+
+// async function askQuestion(q, isLast) { //creating a helper function to help me determine if this is the last question, 
+  //it contains A LOT of the logic from the gamePlay function with a few key differences/additions
+//   const timer = countdownTimer(10, 1000); 
+//   const selection = await Promise.race([
+//     select({ message: q.question, choices: q.choices }),
+//     timer.promise
+//   ]);
+
+//   timer.stop();
+
+//   if (selection === "Time Up! Next question...") {
+//     if (isLast) return "gameOver"; //if it is the last loop iteration, return game over (and exit the function?)
+//     console.log(chalk.red(selection)); //otherwise log the message
+//     return "timeout"; and return this timeout message (and exit the function?)
+//   }
+
+//   if (selection === q.rightanswer) {
+//     console.log(chalk.green("Right answer!"));
+//   } else {
+//     console.log(chalk.red("Wrong answer!"));
+//     return "wrong";
+//   }
+
+//   return "correct"; (and exit the function?) 
+
+//why are there logs and returns?? won't this be confusing!!
+  //return is a value; log is a message to the user
+// }
+
+async function askQuestion(q, isLast) {
+//   let streaking = true;
+//  for (const q of questions){
+const timer = countdownTimer(10, 1000); //timer must be incorporated for this function because it is being used in selection and basically
+
+  const selection = await Promise.race ([//parentheses before square brackets in promise.race. think of it as a function with two parameters. what are the square brackets for, then??
+    select({ //i don't need to do await select since i've already done await promise.race?
+        message: q.question,
+        choices: q.choices
+      }), timer.promise]);
+
+      timer.stop() //stop the timer here for cleanup
+  
+    if(selection === "Time Up! Next question..."){
+      if (isLast) {
+        console.log(chalk.red("Time Up! Game Over"))
+        return "gameOver";}
+
+      console.log(chalk.red(selection))
+      return "timeout"
+       //how do i change this break to go to next question and restart for loop?
+      
+    }
+      
+if (selection === q.rightanswer) {
+        console.log(chalk.green("Right answer!"));
+}
+      
+        else {
+        console.log(chalk.red("Wrong answer!"))
+        return "wrong"
+      }
+
+      return "correct"
+    }
+
+    
+
+//     for (const [i, q] of questions.entries()) {
+//   const isLast = i === questions.length - 1;
+//   const result = await askQuestion(q, isLast); // await the helper function to run and do its cooking
+
+//how to handle the results
+
+//   if (result === "gameOver") { //if the game is over end the loop immediately
+//     streaking = false;
+//     break;
+//   }
+//   if (result === "timeout" || result === "wrong") streaking = false;
+
+//   updateStats(result, streaking, gameState);
+// }
+
+
+  //   return "Completed!";
+  // // })();
+
+  // // const result = await Promise.race([timer.promise, quizPromise]);
+
+  // // // Stop the interval immediately if quiz finishes first
+  // // timer.stop();
+
+  // // console.log(result);
+
+   
+
+
+
+
 //1.
 export async function gamePlay(gameState) {
   let streaking = true;
-  const timer = countdownTimer(20, 1000);
 
-  const quizPromise = (async () => {
-    for (const q of questions) {
-      const selection = await select({
-        message: q.question,
-        choices: q.choices
-      });
+  for (const [i, q] of questions.entries()) {
+    const isLast = i === questions.length - 1;
+    const result = await askQuestion(q, isLast);
 
-      if (selection === q.rightanswer) {
-        console.log("Right answer!");
-      } else {
-        console.log("Wrong answer!");
-        streaking = false;
-      }
+    if (result === "gameOver") {
+      streaking = false;
+      break; // exit quiz completely
     }
-    return "Completed!";
-  })();
 
-  const result = await Promise.race([timer.promise, quizPromise]);
+    if (result === "timeout" || result === "wrong") {
+      streaking = false;
+    }
 
-  // Stop the interval immediately if quiz finishes first
-  timer.stop();
+    updateStats(result, streaking, gameState);
+  }
 
-  console.log(result);
-  updateStats(result, streaking, gameState);
-  showMainMenu();
+  showMainMenu(); // back to main menu after loop ends
 }
 
 //2.
@@ -122,7 +221,7 @@ export function countdownTimer(startTime, interval) {
       if (startTime < 0) {
         clearInterval(timer);
         process.stdout.write(`\n`);
-        resolve("Time Up! Game Over");
+        resolve("Time Up! Next question...");
       }
     }, interval);
   });
@@ -138,9 +237,9 @@ export function countdownTimer(startTime, interval) {
       //the perfect key is updated if the user has completed the quiz and gotten everything right
       //the complete key is updated if the user has at least completed the quiz even if they haven't gotten everything right
       //otherwise, the only remaining case is that the user did not complete the quiz due to the timer running out. so the incomplete key is updated in this case
-  export function updateStats(result, streaking, gameState) {
-    if (result === "Completed!" && streaking) gameState.stats.perfect ++;
-  else if (result === "Completed!") gameState.stats.complete ++;
+  export function updateStats(selection, streaking, gameState) {
+    if (streaking) gameState.stats.perfect ++;
+  else if (!selection === "timeout") gameState.stats.complete ++;
   else gameState.stats.incomplete ++;
 }
 
